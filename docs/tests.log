@@ -1,0 +1,29 @@
+test_AT17 (tests.test_api.Api.test_AT17) ... ok
+test_AT02_AT03 (tests.test_core.Core.test_AT02_AT03) ... ok
+test_AT05 (tests.test_core.Core.test_AT05) ... ok
+test_AT07 (tests.test_core.Core.test_AT07) ... ok
+test_AT08_AT09_AT14_AT18 (tests.test_core.Core.test_AT08_AT09_AT14_AT18) ... ok
+test_AT10_AT11 (tests.test_core.Core.test_AT10_AT11) ... ok
+test_AT12 (tests.test_core.Core.test_AT12) ... ok
+test_AT15 (tests.test_core.Core.test_AT15) ... ok
+test_AT09_AT10 (tests.test_safety.Faults.test_AT09_AT10) ... ok
+test_AT12_history (tests.test_safety.Faults.test_AT12_history) ... ok
+test_AT14_process (tests.test_safety.Faults.test_AT14_process) ... ok
+test_AT17_workflow (tests.test_safety.Faults.test_AT17_workflow) ... ok
+test_AT11 (tests.test_safety.Policy.test_AT11) ... ok
+test_AT13_real_failures (tests.test_safety.Policy.test_AT13_real_failures) ... ok
+test_policy (tests.test_safety.Policy.test_policy) ... ok
+test_registration_only (tests.test_safety.RemoteRegistration.test_registration_only) ... ok
+test_AT01 (tests.test_workflow.Workflow.test_AT01) ... ok
+test_AT04_AT14 (tests.test_workflow.Workflow.test_AT04_AT14) ... ok
+test_AT05_resolution (tests.test_workflow.Workflow.test_AT05_resolution) ... ok
+test_AT06 (tests.test_workflow.Workflow.test_AT06) ... ok
+test_AT13 (tests.test_workflow.Workflow.test_AT13) ... ok
+test_AT14_prepared_recovery (tests.test_workflow.Workflow.test_AT14_prepared_recovery) ... ok
+test_AT15_push_requires_remote (tests.test_workflow.Workflow.test_AT15_push_requires_remote) ... ok
+test_profile_change_revokes_approval (tests.test_workflow.Workflow.test_profile_change_revokes_approval) ... ok
+
+----------------------------------------------------------------------
+Ran 24 tests in 60.964s
+
+OK

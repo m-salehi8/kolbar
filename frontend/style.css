@@ -1,0 +1,424 @@
+:root {
+  font:
+    16px/1.75 "Vazirmatn Variable",
+    Tahoma,
+    sans-serif;
+  color: #10202c;
+  background: #eef3f8;
+  --teal: #005451;
+  --pale: #cff6ee;
+  --line: #dce4eb;
+}
+* {
+  box-sizing: border-box;
+}
+body,
+h1,
+h2,
+fieldset {
+  margin: 0;
+}
+fieldset {
+  padding: 0;
+  border: none;
+  min-width: 0;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  padding: 10px 16px;
+}
+button,
+a,
+.branch,
+footer,
+.brand,
+.row,
+header,
+.code {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+button,
+a {
+  background: var(--teal);
+  color: white;
+  cursor: pointer;
+  border: 0;
+  font-weight: 600;
+  justify-content: center;
+  transition: background 0.15s;
+}
+a,
+.light,
+footer {
+  color: var(--teal);
+  background: #dff7f1;
+}
+a,
+.ghost {
+  padding: 7px;
+  border-radius: 8px;
+}
+.ghost {
+  color: inherit;
+  background: transparent;
+}
+button:hover,
+a:hover {
+  filter: brightness(0.91);
+}
+.ghost:hover {
+  background: #80999d20;
+}
+button:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+svg {
+  width: 21px;
+  height: 21px;
+  flex: none;
+}
+input,
+select {
+  display: block;
+  background: #fff;
+  width: 100%;
+  margin: 6px 0 16px;
+}
+input,
+code,
+pre {
+  direction: ltr;
+  text-align: left;
+  font:
+    14px/1.65 ui-monospace,
+    Consolas,
+    monospace;
+}
+code {
+  unicode-bidi: isolate;
+  overflow-wrap: anywhere;
+}
+pre {
+  padding: 15px;
+  border-radius: 10px;
+  background: #f3f6fa;
+  overflow: auto;
+  max-height: 460px;
+}
+.patch {
+  padding-inline: 0;
+}
+.patch div {
+  min-width: max-content;
+  padding-inline: 12px;
+}
+.add {
+  background: #d8f8e8;
+  color: #004830;
+}
+.del {
+  background: #ffe6e5;
+  color: #882622;
+}
+form {
+  max-width: 680px;
+}
+h1 {
+  font-size: 28px;
+}
+h2 {
+  font-size: 21px;
+  margin-bottom: 12px;
+}
+p,
+small {
+  color: #465b6c;
+}
+small {
+  font-size: 14px;
+  display: block;
+  font-weight: 400;
+}
+.brand {
+  font:
+    700 24px/1.5 "Vazirmatn Variable",
+    sans-serif;
+  gap: 12px;
+}
+.brand svg {
+  color: #008379;
+  width: 44px;
+  height: 44px;
+  stroke-width: 2.5;
+}
+.entry {
+  margin: 8vh auto;
+  width: min(100%, 550px);
+}
+.entry section {
+  padding: 36px;
+}
+.entry h1 {
+  margin: 32px 0 12px;
+}
+.shell {
+  display: grid;
+  grid-template-columns: 235px minmax(0, 1fr);
+}
+aside {
+  height: 100dvh;
+  position: sticky;
+  top: 0;
+  padding: 32px 16px;
+  background: white;
+  border-left: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+}
+.brand {
+  align-self: center;
+}
+nav {
+  padding: 42px 0 22px;
+  border-bottom: 1px solid var(--line);
+}
+nav button {
+  width: 100%;
+  justify-content: start;
+  background: white;
+  color: inherit;
+  margin-block: 2px;
+  gap: 16px;
+}
+nav button:hover,
+nav .selected {
+  background: var(--pale);
+  color: #003f3f;
+}
+footer {
+  margin-top: auto;
+  justify-content: center;
+  padding: 9px;
+  border-radius: 10px;
+}
+main {
+  padding: 30px clamp(16px, 3vw, 54px);
+  width: 100%;
+  max-width: 1440px;
+  margin: auto;
+  margin-top: 0;
+  min-width: 0;
+}
+header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+.branch {
+  font: 600 15px monospace;
+  border: 1px solid #cdd9e3;
+  border-radius: 8px;
+  padding: 5px 12px;
+  max-width: 58vw;
+  overflow: auto;
+}
+.branch svg {
+  color: var(--teal);
+  width: 18px;
+}
+.hero,
+section {
+  border-radius: 16px;
+  margin-bottom: 22px;
+  padding: 22px;
+  background: white;
+  border: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.hero {
+  background: linear-gradient(116deg, #044e4b, #002f30);
+  color: white;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 26px 32px;
+  border: 0;
+}
+.hero > div {
+  width: 43%;
+}
+.hero h2 {
+  margin: 0;
+}
+.hero p {
+  color: #ccfff3;
+}
+.hero code {
+  font-size: clamp(21px, 3vw, 40px);
+  font-weight: bold;
+}
+.hero button {
+  color: #10202c;
+  background: white;
+  padding: 8px 20px;
+}
+.hero .ghost {
+  color: white;
+  background: none;
+  padding: 8px;
+  border: 1px solid #32887f;
+}
+.hero .code {
+  margin: 4px 0 12px;
+  gap: 20px;
+}
+.graph {
+  width: 55%;
+  height: 150px;
+  color: #92ffdb;
+  border-right: 1px solid #267674;
+  padding-right: 6%;
+}
+.scroll {
+  overflow: auto;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: right;
+  font-size: 15px;
+  white-space: nowrap;
+}
+td,
+th {
+  padding: 11px 10px;
+}
+th {
+  background: #eef2f6;
+}
+th:first-child {
+  border-radius: 0 9px 9px 0;
+}
+th:last-child {
+  border-radius: 9px 0 0 9px;
+}
+tr + tr,
+article {
+  border-top: 1px solid var(--line);
+}
+article {
+  padding: 15px 0;
+}
+.pill {
+  border-radius: 20px;
+  background: #daf7e7;
+  color: #075937;
+  padding: 4px 13px;
+  font-size: 14px;
+}
+.warn,
+[role="status"] {
+  padding: 12px 16px;
+  background: #fff2d6;
+  color: #733700;
+  border-radius: 10px;
+  margin-bottom: 15px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+[role="status"] {
+  background: var(--pale);
+  color: var(--teal);
+}
+.row {
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.code {
+  max-width: 100%;
+}
+summary {
+  cursor: pointer;
+}
+@media (max-width: 950px) {
+  .shell {
+    display: block;
+  }
+  aside {
+    height: auto;
+    position: static;
+    padding: 12px 16px 0;
+  }
+  nav {
+    display: flex;
+    overflow: auto;
+    padding: 10px 0;
+    border: none;
+  }
+  nav button {
+    width: auto;
+    white-space: nowrap;
+    font-size: 14px;
+    gap: 6px;
+  }
+  footer,
+  .brand small {
+    display: none;
+  }
+  .brand svg {
+    width: 32px;
+    height: 32px;
+  }
+  main {
+    padding: 18px;
+  }
+  .hero > div {
+    width: 55%;
+  }
+  .graph {
+    width: 43%;
+  }
+}
+@media (max-width: 600px) {
+  .graph {
+    display: none;
+  }
+  .hero > div {
+    width: 100%;
+  }
+  h1 {
+    font-size: 21px;
+  }
+  h2 {
+    font-size: 18px;
+  }
+  .entry section,
+  section,
+  .hero {
+    padding: 16px;
+  }
+  button {
+    font-size: 14px;
+    padding: 10px 12px;
+  }
+  .hero code {
+    font-size: 26px;
+  }
+  .code code {
+    font-size: 12px;
+  }
+  main {
+    padding: 12px;
+  }
+  header {
+    margin-bottom: 14px;
+  }
+}

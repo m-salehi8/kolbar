@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DevBridge transfer manifest v1 (Git SHA-1 repositories)",
+  "type": "object",
+  "additionalProperties": false,
+  "$defs": {
+    "id": {"type":"string","pattern":"^[0-9a-f]{32}$"},
+    "oid": {"type":"string","pattern":"^[0-9a-f]{40}$"},
+    "digest": {"type":"string","pattern":"^[0-9a-f]{64}$"}
+  },
+  "required":["version","kind","package_id","project_id","channel_id","created_utc","target","object_format","base","tip","task_id","payload_sha256","payload_bytes"],
+  "properties":{
+    "version":{"const":1},
+    "kind":{"enum":["bootstrap","task","sync"]},
+    "package_id":{"$ref":"#/$defs/id"},
+    "project_id":{"$ref":"#/$defs/id"},
+    "channel_id":{"$ref":"#/$defs/id"},
+    "created_utc":{"type":"string","format":"date-time","pattern":"Z$"},
+    "target":{"type":"string","minLength":1,"maxLength":180,"pattern":"^refs/heads/[^\\s]+$"},
+    "object_format":{"const":"sha1"},
+    "base":{"oneOf":[{"type":"null"},{"$ref":"#/$defs/oid"}]},
+    "tip":{"$ref":"#/$defs/oid"},
+    "task_id":{"oneOf":[{"type":"null"},{"type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"}]},
+    "payload_sha256":{"$ref":"#/$defs/digest"},
+    "payload_bytes":{"type":"integer","minimum":1,"maximum":536870912}
+  },
+  "allOf":[
+    {"if":{"properties":{"kind":{"const":"bootstrap"}}},"then":{"properties":{"base":{"type":"null"}}},"else":{"properties":{"base":{"$ref":"#/$defs/oid"}}}},
+    {"if":{"properties":{"kind":{"const":"task"}}},"then":{"properties":{"task_id":{"type":"string"}}},"else":{"properties":{"task_id":{"type":"null"}}}}
+  ]
+}

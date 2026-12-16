@@ -1,0 +1,44 @@
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage*
+htmlcov/
+
+# Frontend dependencies and caches
+node_modules/
+.vite/
+*.tsbuildinfo
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+.npmrc
+.pypirc
+*.key
+*.pem
+*.p12
+*.pfx
+
+# Runtime and release output
+*.log
+!/docs/browser.log
+!/docs/build.log
+!/docs/install.log
+!/docs/reference.log
+!/docs/tests.log
+*.sqlite3
+*.sqlite3-*
+*.devpack
+/release/
+
+# Editor and OS metadata
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

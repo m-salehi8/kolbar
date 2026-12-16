@@ -1,0 +1,21 @@
+test_bad_manifest (__main__.TestContracts.test_bad_manifest) ... ok
+test_bad_receipt (__main__.TestContracts.test_bad_receipt) ... ok
+test_positive (__main__.TestContracts.test_positive) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.006s
+
+OK
+PASS 1: bootstrap, receipt, task and missing prerequisite
+PASS 2: stale target, concurrent non-conflicting change and review-only push
+PASS 3: merge return from confirmed base, unchanged task and stale ref rejection
+PASS 4: overlapping lines conflict without checkout or index changes
+PASS 1: bootstrap, receipt, task and missing prerequisite
+PASS 2: stale target, concurrent non-conflicting change and review-only push
+PASS 3: squash return from confirmed base, unchanged task and stale ref rejection
+PASS 4: overlapping lines conflict without checkout or index changes
+PASS 1: bootstrap, receipt, task and missing prerequisite
+PASS 2: stale target, concurrent non-conflicting change and review-only push
+PASS 3: replay return from confirmed base, unchanged task and stale ref rejection
+PASS 4: overlapping lines conflict without checkout or index changes
+Schema validation: PASS

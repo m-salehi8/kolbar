@@ -1,0 +1,47 @@
+WARNING: The directory '<HOME>/.cache/pip' or its parent directory is not owned or is not writable by the current user. The cache has been disabled. Check the permissions and owner of that directory. If executing pip with sudo, you should use sudo's -H flag.
+Looking in links: <TEMP_INSTALL_DIR>/packaging/wheels
+Processing ./packaging/wheels/asgiref-3.14.0-py3-none-any.whl (from -r <TEMP_INSTALL_DIR>/requirements.txt (line 1))
+Processing ./packaging/wheels/attrs-26.1.0-py3-none-any.whl (from -r <TEMP_INSTALL_DIR>/requirements.txt (line 2))
+Processing ./packaging/wheels/django-5.2.9-py3-none-any.whl (from -r <TEMP_INSTALL_DIR>/requirements.txt (line 3))
+Processing ./packaging/wheels/djangorestframework-3.16.1-py3-none-any.whl (from -r <TEMP_INSTALL_DIR>/requirements.txt (line 4))
+Processing ./packaging/wheels/jsonschema-4.25.1-py3-none-any.whl (from -r <TEMP_INSTALL_DIR>/requirements.txt (line 5))
+Processing ./packaging/wheels/jsonschema_specifications-2025.9.1-py3-none-any.whl (from -r <TEMP_INSTALL_DIR>/requirements.txt (line 6))
+Processing ./packaging/wheels/referencing-0.37.0-py3-none-any.whl (from -r <TEMP_INSTALL_DIR>/requirements.txt (line 7))
+Processing ./packaging/wheels/rfc3339_validator-0.1.4-py2.py3-none-any.whl (from -r <TEMP_INSTALL_DIR>/requirements.txt (line 8))
+Processing ./packaging/wheels/rpds_py-2026.9.1-cp314-cp314-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (from -r <TEMP_INSTALL_DIR>/requirements.txt (line 9))
+Processing ./packaging/wheels/six-1.17.0-py2.py3-none-any.whl (from -r <TEMP_INSTALL_DIR>/requirements.txt (line 10))
+Processing ./packaging/wheels/sqlparse-0.6.1-py3-none-any.whl (from -r <TEMP_INSTALL_DIR>/requirements.txt (line 11))
+Processing ./packaging/wheels/tzdata-2025.2-py2.py3-none-any.whl (from -r <TEMP_INSTALL_DIR>/requirements.txt (line 12))
+Processing ./packaging/wheels/waitress-3.0.2-py3-none-any.whl (from -r <TEMP_INSTALL_DIR>/requirements.txt (line 13))
+Installing collected packages: waitress, tzdata, sqlparse, six, rpds-py, attrs, asgiref, rfc3339-validator, referencing, Django, jsonschema-specifications, djangorestframework, jsonschema
+
+Successfully installed Django-5.2.9 asgiref-3.14.0 attrs-26.1.0 djangorestframework-3.16.1 jsonschema-4.25.1 jsonschema-specifications-2025.9.1 referencing-0.37.0 rfc3339-validator-0.1.4 rpds-py-2026.9.1 six-1.17.0 sqlparse-0.6.1 tzdata-2025.2 waitress-3.0.2
+WARNING: The directory '<HOME>/.cache/pip' or its parent directory is not owned or is not writable by the current user. The cache has been disabled. Check the permissions and owner of that directory. If executing pip with sudo, you should use sudo's -H flag.
+No broken requirements found.
+git version 2.53.0
+test_AT17 (tests.test_api.Api.test_AT17) ... ok
+test_AT02_AT03 (tests.test_core.Core.test_AT02_AT03) ... ok
+test_AT05 (tests.test_core.Core.test_AT05) ... ok
+test_AT07 (tests.test_core.Core.test_AT07) ... ok
+test_AT08_AT09_AT14_AT18 (tests.test_core.Core.test_AT08_AT09_AT14_AT18) ... ok
+test_AT10_AT11 (tests.test_core.Core.test_AT10_AT11) ... ok
+test_AT12 (tests.test_core.Core.test_AT12) ... ok
+test_AT15 (tests.test_core.Core.test_AT15) ... ok
+test_AT09_AT10 (tests.test_safety.Faults.test_AT09_AT10) ... ok
+test_AT12_history (tests.test_safety.Faults.test_AT12_history) ... ok
+test_AT14_process (tests.test_safety.Faults.test_AT14_process) ... ok
+test_AT17_workflow (tests.test_safety.Faults.test_AT17_workflow) ... ok
+test_AT11 (tests.test_safety.Policy.test_AT11) ... ok
+test_AT13_real_failures (tests.test_safety.Policy.test_AT13_real_failures) ... ok
+test_policy (tests.test_safety.Policy.test_policy) ... ok
+test_registration_only (tests.test_safety.RemoteRegistration.test_registration_only) ... ok
+test_AT01 (tests.test_workflow.Workflow.test_AT01) ... ok
+test_AT04_AT14 (tests.test_workflow.Workflow.test_AT04_AT14) ... ok
+test_AT05_resolution (tests.test_workflow.Workflow.test_AT05_resolution) ... ok
+test_AT06 (tests.test_workflow.Workflow.test_AT06) ... ok
+test_AT13 (tests.test_workflow.Workflow.test_AT13) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 49.695s
+
+OK
