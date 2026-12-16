@@ -6,7 +6,7 @@ import tempfile
 from contextlib import contextmanager, closing
 from pathlib import Path
 
-from . import git as g, remote as adapter
+from . import git as g, remote as adapter, direct
 from .domain import Phase, Stop, TASK, UP, ZERO, decode, encode, need, now, sha, uid
 from .transport import copy, digest, publish_file, seal, unpack
 from .domain import LIMIT
@@ -30,7 +30,7 @@ def locked(home):
         yield
 
 
-class Bridge:
+class Kolbar:
     def __init__(self, home):
         self.home = Path(home).absolute()
         self.home.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -44,6 +44,11 @@ class Bridge:
         actions = dict(
             recover_export=self.recover_export,
             setup=self.setup,
+            connect=self.connect,
+            history=lambda **kw: direct.history(self, **kw),
+            inspect_commit=lambda **kw: direct.inspect_commit(self, **kw),
+            rollback=lambda **kw: direct.rollback(self, **kw),
+            apply_package=lambda **kw: direct.apply_package(self, **kw),
             status=self.status,
             task=self.task,
             preview=self.preview,
@@ -64,8 +69,13 @@ class Bridge:
             )
             row = self.db.execute("select body from channel").fetchone()
             self.s = json.loads(row[0]) if row else {}
-            need(self.s or action in ("setup", "status"), "SETUP")
+            need(self.s or action in ("setup", "connect", "status"), "SETUP")
             if self.s:
+                if self.s.get("source"):
+                    need(action in ("status", "history", "inspect_commit", "rollback", "apply_package",
+                                    "preview", "export", "recover_export", "receive", "review"), "ROLE")
+                else:
+                    need(action not in ("history", "inspect_commit", "rollback", "apply_package"), "ROLE")
                 need(
                     self.repo.resolve() == self.repo and self.repo.is_dir(),
                     "UNSAFE_PATH",
@@ -102,7 +112,14 @@ class Bridge:
     def role(self, value):
         need(self.s["role"] == value, "ROLE")
 
+    def connect(self, role, source, pairing=""):
+        config = direct.configure(self, role, source, pairing)
+        return self._setup(role, config["target"], local=config)
+
     def setup(self, role, target, remote=None, project_id=None, channel_id=None):
+        return self._setup(role, target, remote, project_id, channel_id)
+
+    def _setup(self, role, target, remote=None, project_id=None, channel_id=None, local=None):
         need(not self.s and not self.repo.exists(), "ALREADY_CONFIGURED")
         need(
             all(
@@ -116,11 +133,13 @@ class Bridge:
             role in ("internal", "laptop")
             and target.startswith("refs/heads/")
             and len(target) <= 180
-            and not target.startswith("refs/heads/review/db-"),
+            and not target.startswith(("refs/heads/review/kolbar-", "refs/heads/review/db-")),
             "INVALID_SETUP",
         )
         g.git(self.home, "check-ref-format", target)
-        if role == "internal":
+        if local:
+            project_id, channel_id = local["project_id"], local["channel_id"]
+        elif role == "internal":
             remote = adapter.register(remote)
             if not remote.startswith("https://"):
                 need(not self.home.is_relative_to(remote), "UNSAFE_PATH")
@@ -160,6 +179,8 @@ class Bridge:
             reviews={},
             intent=None,
         )
+        if local:
+            self.s.update(local)
         self.save("setup")
         return self.status()
 
@@ -220,7 +241,10 @@ class Bridge:
     def pair(self):
         return {k: self.s[k] for k in ("project_id", "channel_id")}
 
-    def endpoints(self, task_id=None):
+    def endpoints(self, task_id=None, oid=None):
+        if self.s.get("source"):
+            return direct.endpoints(self, oid)
+        need(oid is None, "INVALID")
         if self.s["role"] == "internal":
             need(not task_id and not self.s["pending"], "AWAITING_RECEIPT")
             base, tip = self.s["A"], self.fresh()
@@ -255,8 +279,8 @@ class Bridge:
             task_id=task_id
         )
 
-    def preview(self, task_id=None):
-        spec = self.endpoints(task_id)
+    def preview(self, task_id=None, oid=None):
+        spec = self.endpoints(task_id, oid)
         a, b = spec["base"], spec["tip"]
         return dict(
             **spec,
@@ -265,12 +289,12 @@ class Bridge:
             commits=g.git(self.repo, "log", "--format=%H %s", g.span(a, b))
         )
 
-    def export(self, token, approved=False, task_id=None):
+    def export(self, token, approved=False, task_id=None, oid=None):
         need(approved is True, "APPROVAL")
         for record in self.s["packages"].values():
             if record.get("token") == token:
                 return self.finish_export(record)
-        spec = self.endpoints(task_id)
+        spec = self.endpoints(task_id, oid)
         need(token == sha(encode(spec)), "TARGET_MOVED")
         m = dict(
             **spec, version=1, object_format="sha1", package_id=uid(), created_utc=now()
@@ -306,6 +330,9 @@ class Bridge:
             record["state"] = (
                 "Exported" if record["m"]["kind"] == "task" else "AwaitingReceipt"
             )
+            if self.s.get("source"):
+                need(record["m"]["base"] == self.s["cursor"], "OUT_OF_ORDER")
+                self.s["cursor"] = record["m"]["tip"]
             self.save("export")
             staged.unlink()
         need(path.is_file() and digest(path) == record["sha256"], "RECOVERY")
@@ -326,6 +353,8 @@ class Bridge:
             )
             pid, base, tip = m["package_id"], m["base"], m["tip"]
             task = m["kind"] == "task"
+            if self.s.get("source"):
+                need(task and m["task_id"] == "direct" and base != tip, "WRONG_CHANNEL")
             self.role("internal" if task else "laptop")
             old = self.s["packages"].get(pid)
             if old:
@@ -333,14 +362,25 @@ class Bridge:
                 if old["state"] == "ReceiptReady":
                     return self.receipt(old)
                 if pid in self.s["reviews"] and self.s["reviews"][pid].get("state"):
+                    if self.s.get("source"):
+                        return self.review(pid)
                     return self.s["reviews"][pid]
             if task:
                 for key, r in self.s["reviews"].items():
                     if (r["B"], r["S"]) == (base, tip):
-                        return r
-                t = self.fresh()
+                        return self.review(key) if self.s.get("source") else r
+                if self.s.get("source"):
+                    t = direct.head(self)
+                    path = self.s["source"]
+                    need(g.ref(path, base + "^{commit}") == base, "OUT_OF_ORDER")
+                    need(g.ancestor(path, base, t) and g.ancestor(path, self.s["initial"], base),
+                         "OUT_OF_ORDER")
+                    g.fetch(self.repo, path, base, "refs/kolbar/base/" + base)
+                else:
+                    t = self.fresh()
                 need(g.ref(self.repo, base + "^{commit}") == base, "BASE_MISSING")
-                need(g.ancestor(self.repo, base, t), "HISTORY_REWRITE")
+                if not self.s.get("source"):
+                    need(g.ancestor(self.repo, base, t), "HISTORY_REWRITE")
             else:
                 need(self.s["intent"] in (None, pid), "RECOVERY")
                 need(
@@ -349,7 +389,7 @@ class Bridge:
                     self.s["L"] or "bootstrap",
                 )
             g.quarantine(self.repo, q, m, payload)
-            if task:
+            if task and not self.s.get("source"):
                 need(
                     g.ref(q, base + "^{tree}") != g.ref(q, tip + "^{tree}"),
                     "EMPTY_TASK",
@@ -368,14 +408,14 @@ class Bridge:
             self.save("receive-intent")
             publish_file(pack, self.home / (pid + ".incoming"))
             # Repack through upload-pack, never copy the quarantine object directory.
-            dest = "refs/devbridge/accepted/" + pid
+            dest = "refs/kolbar/accepted/" + pid
             need(g.fetch(self.repo, q, tip, dest) == tip, "BAD_TIP")
             if task:
                 self.s["reviews"][pid] = dict(
                     id=pid, B=base, S=tip, R=tip, pr="Unknown"
                 )
                 return self.review(pid)
-            actual = g.ref(self.repo, UP)
+            actual = g.managed_ref(self.repo, UP)
             if actual != tip:
                 need(actual == base, "RECOVERY")
                 g.git(self.repo, "update-ref", UP, tip, base or ZERO)
@@ -436,6 +476,8 @@ class Bridge:
         return p
 
     def review(self, pid):
+        if self.s.get("source"):
+            return direct.review(self, pid)
         self.role("internal")
         r = self.s["reviews"].get(pid)
         need(r, "UNKNOWN_PACKAGE")

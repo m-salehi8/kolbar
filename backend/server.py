@@ -7,6 +7,7 @@ import os
 import re
 import secrets
 import sqlite3
+import sys
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -21,13 +22,15 @@ from django.middleware.csrf import get_token, rotate_token
 from django.urls import path
 from django.views.decorators.csrf import ensure_csrf_cookie
 
-from .domain import LIMIT, Stop, encode, need, uid
-from .service import Bridge
+from .domain import LEGACY_NAME, LIMIT, Stop, encode, need, uid
+from .service import Kolbar
+from . import bale
 from .transport import copy, digest
 
 DIST = Path(__file__).resolve().parents[1] / "frontend/dist"
 UPLOADS = {"receive", "confirm", "patch_preview"}
 ACTIONS = {
+    "history", "inspect_commit", "rollback", "apply_package",
     "recover_export",
     "task",
     "preview",
@@ -125,7 +128,13 @@ class Jobs:
             db.execute("update jobs set state='running' where id=?", (key,))
             db.commit()
             try:
-                result = dict(data=Bridge(self.home).call(action, **params))
+                chat = params.pop("bale_chat", None) if action == "export" else None
+                data = Kolbar(self.home).call(action, **params)
+                if action == "preview" and (target := bale.destination()):
+                    data["bale_chat"] = target
+                if chat is not None:
+                    data["bale_result"] = bale.deliver(self.home, data, chat)
+                result = dict(data=data)
             except Stop as e:
                 result = failure(e.code, e.detail, key)
             except (TypeError, ValueError, AttributeError, KeyError):
@@ -159,13 +168,14 @@ class Jobs:
 
 class Local:
     def __init__(self, home, port, allowed=None):
-        self.home = Bridge(home).home
+        self.home = Kolbar(home).home
         self.jobs = Jobs(self.home)
         self.allowed = allowed
         self.host = "127.0.0.1:" + str(port)
         self.token = secrets.token_urlsafe(24)
         self.expires = time.monotonic() + 180
         self.session = None
+        self.role = None
         self.lock = threading.Lock()
 
     def dispatch(self, request, route):
@@ -180,6 +190,7 @@ class Local:
                 dict(
                     csrf=get_token(request),
                     ready=self.auth(request),
+                    role=self.role,
                     remote=bool(self.allowed),
                 )
             )
@@ -203,7 +214,7 @@ class Local:
                 rotate_token(request)
                 resp = JsonResponse(dict(csrf=get_token(request)))
                 resp.set_cookie(
-                    "bridge" + self.host.split(":")[1],
+                    "kolbar" + self.host.split(":")[1],
                     self.session,
                     max_age=TTL,
                     httponly=True,
@@ -213,11 +224,11 @@ class Local:
         need(self.auth(request), "SESSION")
         if request.method == "GET":
             if route == "status":
-                return JsonResponse(Bridge(self.home).call("status"))
+                return JsonResponse(Kolbar(self.home).call("status"))
             if route.startswith("jobs/"):
                 return self.jobs.poll(route[5:])
             if route.startswith("download/"):
-                record = Bridge(self.home).call("status")["packages"].get(route[9:])
+                record = Kolbar(self.home).call("status")["packages"].get(route[9:])
                 need(
                     record and record.get("file") and record["state"] != "Prepared",
                     "INVALID",
@@ -237,7 +248,7 @@ class Local:
         need(request.method == "POST" and route in ACTIONS, "INVALID")
         params = json.loads(request.POST.get("params", "{}"))
         need(
-            isinstance(params, dict) and not {"path", "remote"} & params.keys(),
+            isinstance(params, dict) and not {"path", "remote", "local", "source"} & params.keys(),
             "INVALID",
         )
         if route == "setup" and params.get("role") == "internal":
@@ -248,7 +259,7 @@ class Local:
         return JsonResponse(dict(job_id=key), status=202)
 
     def auth(self, request):
-        cookie = request.COOKIES.get("bridge" + self.host.split(":")[1], "")
+        cookie = request.COOKIES.get("kolbar" + self.host.split(":")[1], "")
         return bool(
             self.session
             and time.monotonic() < self.expires
@@ -309,21 +320,66 @@ def application(home, port, remote=None):
     return get_wsgi_application()
 
 
+def default_home():
+    root = Path(os.getenv("LOCALAPPDATA", Path.home() / ".local/share"))
+    current, previous = root / "kolbar", root / LEGACY_NAME
+    # Task worktrees contain absolute paths. Never move them on startup.
+    if not (current / "state.db").exists() and (previous / "state.db").is_file():
+        return previous
+    return current
+
+
 if __name__ == "__main__":
-    from waitress import serve
+    from waitress import create_server
 
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--home",
         type=Path,
-        default=Path(os.getenv("LOCALAPPDATA", Path.home() / ".local/share"))
-        / "DevBridge",
+        default=default_home(),
     )
     parser.add_argument("--port", type=int, default=8787)
     sources = parser.add_mutually_exclusive_group()
+    sources.add_argument("--company", type=Path, help="Connect an existing company checkout")
+    sources.add_argument("--laptop", type=Path, help="Connect an existing laptop checkout")
+    parser.add_argument("--pairing")
     sources.add_argument("--remote", type=Path)
     sources.add_argument("--gitea", type=str)
-    args = parser.parse_args()
+    sources.add_argument("--demo", action="store_true", help="Start a paired local lab")
+    sources.add_argument("--legacy-demo", action="store_true", help="Open the old task demo")
+    sources.add_argument("--menu", action="store_true", help="Choose demo or project")
+    parser.add_argument("--bale", action="store_true", help="Pair a private Bale chat for this session")
+    argv = sys.argv[1:]
+    if "--bale" in argv and not {"-h", "--help"}.intersection(argv):
+        if not sys.stdin.isatty():
+            parser.error("Bale pairing requires an interactive terminal.")
+        argv.remove("--bale")
+        bale.pair()
+    if argv == ["--menu"] or (not argv and sys.stdin.isatty()):
+        from .launcher import first_run
+
+        try:
+            home = parser.get_default("home")
+            argv = first_run(home, menu=bool(argv))
+        except (EOFError, KeyboardInterrupt):
+            sys.exit(0)
+    elif not argv and not (default_home() / "state.db").exists():
+        argv = ["--demo"]
+    args = parser.parse_args(argv)
+    if args.menu:
+        parser.error("Run --menu alone")
+    if args.demo or args.legacy_demo:
+        if len(argv) != 1:
+            parser.error("--demo uses isolated folders and automatic ports. Run it alone.")
+        from demo import main
+
+        sys.exit(main(legacy=args.legacy_demo))
+    if args.company or args.laptop:
+        from .launcher import connect
+        try:
+            connect(args.home, args.company or args.laptop, bool(args.company), args.pairing or "")
+        except (Stop, OSError) as exc:
+            parser.error(str(exc))
     if args.gitea:
         from .remote import HTTPS
 
@@ -332,5 +388,15 @@ if __name__ == "__main__":
     app = application(
         args.home, args.port, str(args.remote.absolute()) if args.remote else args.gitea
     )
-    print("http://" + local.host, "   One-time code (180s)", local.token, flush=True)
-    serve(app, host="127.0.0.1", port=args.port, max_request_body_size=LIMIT + 200000)
+    server = create_server(
+        app, host="127.0.0.1", port=args.port, max_request_body_size=LIMIT + 200000
+    )
+    state = Kolbar(args.home).call("status")
+    prefix = ""
+    if state:
+        mode = "Direct" if state.get("source") else "Legacy tasks"
+        local.role = state["role"]
+        role = "Publisher (Laptop)" if local.role == "laptop" else "Receiver (Company)"
+        prefix = f"{mode} | {role} | "
+    print(prefix + "http://" + local.host, "   One-time code (180s)", local.token, flush=True)
+    server.run()

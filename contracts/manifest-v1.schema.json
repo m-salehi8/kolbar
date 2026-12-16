@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "DevBridge transfer manifest v1 (Git SHA-1 repositories)",
+  "title": "kolbar transfer manifest v1 (Git SHA-1 repositories)",
   "type": "object",
   "additionalProperties": false,
   "$defs": {

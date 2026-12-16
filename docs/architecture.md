@@ -1,4 +1,4 @@
-# DevBridge personal edition
+# kolbar personal edition
 The supplied archives match byte for byte. The target contained no checkout, pilot, code or build rules. Keep the handoff immutable. No infrastructure access. One independent installation directory per channel.
 
 1. M0. Run both supplied scripts, probe actual merge-tree, SHA-1 and disk in disposable Git storage. See reference.log.

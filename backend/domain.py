@@ -9,7 +9,10 @@ from uuid import uuid4
 from jsonschema import Draft202012Validator, FormatChecker
 
 ZERO = "0" * 40
-UP = "refs/devbridge/upstream"
+# Only used to open existing installations and read v1 bundles.
+LEGACY_NAME = "DevBridge"
+LEGACY_REF = "refs/" + LEGACY_NAME.lower() + "/"
+UP = "refs/kolbar/upstream"
 LIMIT = 512 << 20
 TASK = r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}"
 SCHEMAS = {

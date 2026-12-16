@@ -25,3 +25,20 @@ Send POST as multipart with params containing a JSON object. Add a separate file
 | stage | task_id, token, approved=true | Apply reviewed patch into index without commit |
 
 The CLI uses the same service as the worker. Run python -m backend HOME ACTION 'JSON'. For uploads the local CLI alone takes a path property instead of a multipart file. Setup on internal takes remote from the CLI. No route executes arbitrary commands. Django serves routing, CSRF and same-origin files. DRF handles login validation. SQLite holds a per-channel snapshot, event journal and job index. See architecture.md for transaction boundaries.
+
+## Direct local checkouts
+
+Only the console selects a trusted working directory. Use --company PATH on the receiver and --laptop PATH --pairing CODE on the sender. Use a separate --home for each channel. Pairing pins the receiver's current commit and branch. The following operations replace the task workflow for these channels.
+
+| Action | Parameters | Effect |
+|---|---|---|
+| history | offset (default 0) | Up to 50 commits in topological order, pending count and reachability |
+| inspect_commit | oid, restore (optional) | First-parent diff or restoration preview against current HEAD |
+| preview | oid | Select a reachable descendant of the last completed output |
+| export | oid, token, approved=true | Verify the preview and persist the artifact before advancing the cursor |
+| rollback | oid, expected, approved=true | Restore a snapshot in a new child of expected HEAD on the laptop |
+| receive | file, expected, approved=true | Verify the independent SHA-256 and quarantine before recording a review |
+| review | pid | Recheck local HEAD and show the verified range |
+| apply_package | pid, expected, approved=true | Require the previewed base and a clean checkout, then fast-forward |
+
+The v1 ZIP contains exactly manifest.json and payload.bundle. The existing task schema uses task_id "direct". The Git v2 bundle carries base..tip, excluding commits reachable from base, including merged history. SHA-1 object IDs are retained. The manifest binds the payload length and SHA-256. The outer SHA-256 must come through a trusted independent channel and is not a digital signature. No application code or deployment commands are run by the direct workflow. Existing v1 size, path, secret and repository restrictions apply.

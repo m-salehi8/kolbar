@@ -6,7 +6,7 @@ import tempfile
 import unicodedata
 from pathlib import Path
 
-from .domain import ZERO, Stop, filename, inspect_bytes, need
+from .domain import LEGACY_NAME, LEGACY_REF, ZERO, Stop, filename, inspect_bytes, need
 
 GIT = shutil.which("git")
 ENV = {
@@ -21,8 +21,8 @@ ENV.update(
     GIT_ALLOW_PROTOCOL="file",
     GIT_NO_REPLACE_OBJECTS="1",
     GIT_ATTR_NOSYSTEM="1",
-    GIT_AUTHOR_NAME="DevBridge",
-    GIT_COMMITTER_NAME="DevBridge",
+    GIT_AUTHOR_NAME="kolbar",
+    GIT_COMMITTER_NAME="kolbar",
     GIT_AUTHOR_EMAIL="local@invalid",
     GIT_COMMITTER_EMAIL="local@invalid",
     LC_ALL="C",
@@ -131,10 +131,12 @@ def fetch(repo, source, branch, dest, **options):
 
 def scan_tree(repo, tree, seen):
     names = {}
-    records = run(repo, "ls-tree", "-rtz", tree)[1]
+    blobs = []
+    total = 0
+    records = run(repo, "ls-tree", "-rtzl", tree)[1]
     for record in records.split(b"\0")[:-1]:
         attr, raw = record.split(b"\t", 1)
-        mode, kind, oid = attr.decode().split()
+        mode, kind, oid, size = attr.decode().split()
         try:
             path = raw.decode()
         except UnicodeError:
@@ -147,10 +149,31 @@ def scan_tree(repo, tree, seen):
             continue
         need(mode in ("100644", "100755") and kind == "blob", "UNSUPPORTED_REPO", path)
         if oid not in seen:
-            need(int(git(repo, "cat-file", "-s", oid)) <= 16 << 20, "TOO_LARGE", path)
-            data = run(repo, "cat-file", "blob", oid)[1]
-            inspect_bytes(data)
+            size = int(size)
+            need(size <= 16 << 20, "TOO_LARGE", path)
+            if blobs and (total + size > 16 << 20 or len(blobs) >= 4096):
+                scan_blobs(repo, blobs)
+                blobs, total = [], 0
+            blobs.append((oid, size))
+            total += size
             seen.add(oid)
+    if blobs:
+        scan_blobs(repo, blobs)
+
+
+def scan_blobs(repo, blobs):
+    """Bound a batch and inspect each binary blob independently, including embedded newlines."""
+    request = "".join(oid + "\n" for oid, _ in blobs).encode()
+    data = run(repo, "cat-file", "--batch", data=request, limit=17 << 20)[1]
+    pos = 0
+    for oid, size in blobs:
+        header = f"{oid} blob {size}\n".encode()
+        need(data.startswith(header, pos), "BAD_OBJECT")
+        pos += len(header)
+        need(data[pos+size:pos+size+1] == b"\n", "BAD_OBJECT")
+        inspect_bytes(data[pos:pos+size])
+        pos += size + 1
+    need(pos == len(data), "BAD_OBJECT")
 
 
 def span(base, tip):
@@ -181,8 +204,19 @@ def scan(repo, base, tip):
         scan_tree(repo, commit, seen)
 
 
+def managed_ref(repo, name):
+    """Seed the renamed ref once without deleting the old installation's ref."""
+    current = ref(repo, name)
+    if current is None:
+        old = ref(repo, name.replace("refs/kolbar/", LEGACY_REF, 1))
+        if old:
+            git(repo, "update-ref", name, old, ZERO)
+            return old
+    return current
+
+
 def xref(m):
-    return "refs/heads/devbridge/x-" + m["package_id"]
+    return "refs/heads/kolbar/x-" + m["package_id"]
 
 
 def bundle(repo, m, path):
@@ -200,7 +234,7 @@ def quarantine(source, repo, m, path):
     base, tip, x = m["base"], m["tip"], xref(m)
     if base:
         need(ref(source, base + "^{commit}") == base, "BASE_MISSING")
-        fetch(repo, source, base, "refs/devbridge/base")
+        fetch(repo, source, base, "refs/kolbar/base")
     with path.open("rb") as f:
         need(f.readline(128) == b"# v2 git bundle\n", "BUNDLE_HEADER")
         line = f.readline(65536)
@@ -214,6 +248,9 @@ def quarantine(source, repo, m, path):
                 "BASE_MISSING",
             )
             line = f.readline(65536)
+        previous = f"refs/heads/{LEGACY_NAME.lower()}/x-{m['package_id']}"
+        if line == f"{tip} {previous}\n".encode():
+            x = previous
         need(
             line == f"{tip} {x}\n".encode() and f.readline(2) == b"\n", "UNEXPECTED_REF"
         )
@@ -221,7 +258,7 @@ def quarantine(source, repo, m, path):
         f.read(4)
         need(int.from_bytes(f.read(4), "big") <= 200000, "TOO_LARGE")
     git(repo, "bundle", "verify", path)
-    incoming = "refs/devbridge/incoming/" + m["package_id"]
+    incoming = "refs/kolbar/incoming/" + m["package_id"]
     need(fetch(repo, path, x, incoming) == tip, "BAD_TIP")
     need(
         not git(repo, "fsck", "--strict", "--no-reflogs", "--unreachable", tip),

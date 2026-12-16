@@ -36,9 +36,9 @@ def options(value):
 
 
 def observe(repo, value, target):
-    tracking = "refs/devbridge/internal"
-    observed = "refs/devbridge/fetch/" + uid()
-    old = g.ref(repo, tracking)
+    tracking = "refs/kolbar/internal"
+    observed = "refs/kolbar/fetch/" + uid()
+    old = g.managed_ref(repo, tracking)
     try:
         t = g.fetch(repo, value, target, observed, **options(value))
     except Stop as exc:
@@ -71,7 +71,7 @@ def head(repo, value, branch):
 
 
 def create(repo, value, branch, tip):
-    need(re.fullmatch("refs/heads/review/db-[a-f0-9]{32}", branch), "INVALID_REMOTE")
+    need(re.fullmatch("refs/heads/review/(?:kolbar|db)-[a-f0-9]{32}", branch), "INVALID_REMOTE")
     g.git(
         repo,
         "push",

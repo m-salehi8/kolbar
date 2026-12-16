@@ -155,7 +155,7 @@ class Merge(TestCase):
         self.origin.rename(disconnected)
         with self.assertRaisesRegex(Stop, "OFFLINE"):
             self.w.call("publish", **params)
-        branch = "refs/heads/review/db-" + r["id"]
+        branch = "refs/heads/review/kolbar-" + r["id"]
         self.assertIsNone(ref(disconnected, branch))
         disconnected.rename(self.origin)
         git(self.origin, "update-ref", branch, self.b)
@@ -182,4 +182,4 @@ class Merge(TestCase):
         profile.write_text(profile.read_text() + "\n")
         with self.assertRaisesRegex(Stop, "CHECKS_REQUIRED"):
             self.w.call("publish", **params)
-        self.assertIsNone(ref(self.origin, "refs/heads/review/db-" + r["id"]))
+        self.assertIsNone(ref(self.origin, "refs/heads/review/kolbar-" + r["id"]))

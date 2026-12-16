@@ -6,9 +6,9 @@ import zipfile
 from pathlib import Path
 from unittest.mock import patch
 
-from backend.domain import UP, Stop, encode, sha
+from backend.domain import LEGACY_NAME, LEGACY_REF, UP, Stop, encode, sha
 from backend.git import git, ref, run
-from backend.service import Bridge, locked
+from backend.service import Kolbar, locked
 from backend.transport import digest
 
 
@@ -31,7 +31,7 @@ class Pair(unittest.TestCase):
         (self.peer / "remove-me").write_text("gone")
         self.b = edit(self.peer)
         self.push()
-        self.w, self.l = Bridge(self.root / "internal"), Bridge(self.root / "laptop")
+        self.w, self.l = Kolbar(self.root / "internal"), Kolbar(self.root / "laptop")
         self.target = "refs/heads/trunk"
         self.w.call("setup", role="internal", remote=self.origin, target=self.target)
         self.l.call("setup", role="laptop", target=self.target, **self.w.pair())
@@ -71,6 +71,21 @@ class Pair(unittest.TestCase):
 
 
 class Core(Pair):
+    def test_upgrade_existing_refs_and_bundle(self):
+        for side, name in [(self.l, "upstream"), (self.w, "internal")]:
+            git(side.repo, "update-ref", LEGACY_REF + name, self.b)
+            git(side.repo, "update-ref", "-d", "refs/kolbar/" + name, self.b)
+        tip = edit(self.peer, "next")
+        self.push()
+        with patch("backend.git.xref", lambda m: (
+            "refs/heads/" + LEGACY_NAME.lower() + "/x-" + m["package_id"]
+        )):
+            update = self.export(self.w)
+        self.ack(self.receive(self.l, update))
+        self.assertEqual(ref(self.l.repo, UP), tip)
+        self.assertEqual(ref(self.w.repo, "refs/kolbar/internal"), tip)
+        self.assertEqual(ref(self.l.repo, LEGACY_REF + "upstream"), self.b)
+
     def test_AT02_AT03(self):
         self.assertEqual(ref(self.l.repo, UP), self.b)
         self.assertEqual(self.w.s["A"], self.b)
@@ -124,7 +139,7 @@ class Core(Pair):
         self.assertEqual((git(self.task, "write-tree"), ref(self.task, "HEAD")), before)
         self.assertEqual((self.task / "work").read_text(), "unstaged")
         with locked(self.l.home), self.assertRaisesRegex(Stop, "BUSY"):
-            Bridge(self.l.home).call("status")
+            Kolbar(self.l.home).call("status")
 
     def test_AT12(self):
         edit(self.task, ".env", b"xxx")

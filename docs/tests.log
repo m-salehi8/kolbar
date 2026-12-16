@@ -6,9 +6,22 @@ test_AT08_AT09_AT14_AT18 (tests.test_core.Core.test_AT08_AT09_AT14_AT18) ... ok
 test_AT10_AT11 (tests.test_core.Core.test_AT10_AT11) ... ok
 test_AT12 (tests.test_core.Core.test_AT12) ... ok
 test_AT15 (tests.test_core.Core.test_AT15) ... ok
+test_upgrade_existing_refs_and_bundle (tests.test_core.Core.test_upgrade_existing_refs_and_bundle) ... ok
+test_choices (tests.test_launcher.LauncherTests.test_choices) ... ok
+test_default_home (tests.test_launcher.LauncherTests.test_default_home) ... ok
+test_demo (tests.test_launcher.LauncherTests.test_demo) ... ok
 test_AT09_AT10 (tests.test_safety.Faults.test_AT09_AT10) ... ok
 test_AT12_history (tests.test_safety.Faults.test_AT12_history) ... ok
-test_AT14_process (tests.test_safety.Faults.test_AT14_process) ... ok
+test_AT14_process (tests.test_safety.Faults.test_AT14_process) ... kolbar | 1. Demo   2. Internal review   3. Laptop
+Data folder: /tmp/tmpub29miqt/unused
+kolbar | 1. Demo   2. Internal review   3. Laptop
+Data folder: /tmp/tmpub29miqt/unused
+kolbar | 1. Demo   2. Internal review   3. Laptop
+Data folder: /tmp/tmpub29miqt/unused
+Invalid repository. Use an absolute bare path or HTTPS URL without credentials.
+kolbar | 1. Demo   2. Internal review   3. Laptop
+Data folder: /tmp/tmpav09dpxw/new
+ok
 test_AT17_workflow (tests.test_safety.Faults.test_AT17_workflow) ... ok
 test_AT11 (tests.test_safety.Policy.test_AT11) ... ok
 test_AT13_real_failures (tests.test_safety.Policy.test_AT13_real_failures) ... ok
@@ -24,6 +37,6 @@ test_AT15_push_requires_remote (tests.test_workflow.Workflow.test_AT15_push_requ
 test_profile_change_revokes_approval (tests.test_workflow.Workflow.test_profile_change_revokes_approval) ... ok
 
 ----------------------------------------------------------------------
-Ran 24 tests in 60.964s
+Ran 28 tests in 57.344s
 
 OK

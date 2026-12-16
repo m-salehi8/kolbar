@@ -21,7 +21,7 @@ except ImportError:
 HERE = Path(__file__).resolve().parent
 GIT = shutil.which("git")
 ZERO = "0" * 40
-UP = "refs/devbridge/upstream"
+UP = "refs/kolbar/upstream"
 TARGET = "refs/heads/main"
 PROJECT = uuid.uuid4().hex
 CHANNEL = uuid.uuid4().hex
@@ -60,7 +60,7 @@ def validate(which, data):
 
 def make(repo, kind, base, tip):
     package = uuid.uuid4().hex
-    ref = "refs/heads/devbridge/x-" + package
+    ref = "refs/heads/kolbar/x-" + package
     payload = ROOT/(package+".bundle")
     git(repo, "update-ref", ref, tip, ZERO)
     try:
@@ -92,10 +92,10 @@ def ingest(repo, pack, kind):
     check(len(data)==m["payload_bytes"] and digest(data)==m["payload_sha256"], "payload integrity")
     path = ROOT/(uuid.uuid4().hex+".bundle")
     path.write_bytes(data)
-    ref = "refs/heads/devbridge/x-"+m["package_id"]
+    ref = "refs/heads/kolbar/x-"+m["package_id"]
     check(git(repo, "bundle", "list-heads", path) == m["tip"]+" "+ref, "wrong ref or tip")
     git(repo, "bundle", "verify", path)
-    quarantine = "refs/devbridge/incoming/"+m["package_id"]
+    quarantine = "refs/kolbar/incoming/"+m["package_id"]
     git(repo, "fetch", "--no-tags", "--no-write-fetch-head", path, ref+":"+quarantine)
     tip = oid(repo,quarantine+"^{commit}")
     check(tip == m["tip"], "tip mismatch")
@@ -143,7 +143,7 @@ def run():
     git(company,"push","-q","origin",s+":refs/heads/review/task-42")
     check(oid(remote,TARGET)==t,"review push changed main")
     print("PASS 2: stale target, concurrent non-conflicting change and review-only push")
-    # Simulate the server's chosen PR merge strategy. No DevBridge push to main.
+    # Simulate the server's chosen PR merge strategy. No kolbar push to main.
     if MODE=="merge":
         git(company,"merge","--no-ff",s,"-m","merged PR")
     elif MODE=="squash":
@@ -175,7 +175,7 @@ def run():
 if __name__=="__main__":
     check(GIT,"Git is required")
     for MODE in ("merge","squash","replay"):
-        with tempfile.TemporaryDirectory(prefix="DevBridge test ") as tmp:
+        with tempfile.TemporaryDirectory(prefix="kolbar test ") as tmp:
             ROOT=Path(tmp).resolve()
             ENV={k:v for k,v in os.environ.items() if not k.upper().startswith("GIT_")}
             ENV.update(GIT_CONFIG_COUNT="2",GIT_CONFIG_KEY_0="maintenance.auto",GIT_CONFIG_VALUE_0="false",

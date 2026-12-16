@@ -1,6 +1,6 @@
 {
   "$schema":"https://json-schema.org/draft/2020-12/schema",
-  "title":"DevBridge sync receipt v1 (laptop to internal only)",
+  "title":"kolbar sync receipt v1 (laptop to internal only)",
   "type":"object","additionalProperties":false,
   "required":["version","kind","project_id","channel_id","package_id","manifest_sha256","applied_tip","applied_utc"],
   "properties":{

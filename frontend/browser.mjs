@@ -7,7 +7,7 @@ import { once } from "node:events";
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 
-const root = mkdtempSync(join(tmpdir(), "bridge-"));
+const root = mkdtempSync(join(tmpdir(), "kolbar-"));
 const py =
   process.platform === "win32"
     ? ".venv/Scripts/python.exe"
@@ -21,7 +21,23 @@ const browser = await chromium.launch({
   executablePath: process.env.CHROME_BIN,
 });
 const errors = [];
-async function start(role, port) {
+async function checkGuide(page, section = "") {
+  const opened = page.waitForEvent("popup");
+  await page.getByRole("link", { name: "راهنمای نصب و تنظیمات" }).click();
+  const guide = await opened;
+  await guide.waitForLoadState();
+  assert.equal(new URL(guide.url()).hash, section);
+  await guide.locator(section || "#start").waitFor();
+  assert(await guide.evaluate(() =>
+    [...document.links].every(link => document.getElementById(link.hash.slice(1))) &&
+    document.styleSheets.length > 0
+  ));
+  await guide.setViewportSize({ width: 360, height: 760 });
+  assert(await guide.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await guide.close();
+}
+
+async function start(role, port, withRemote = role === "internal") {
   const proc = spawn(
     py,
     [
@@ -31,8 +47,7 @@ async function start(role, port) {
       join(root, role),
       "--port",
       String(port),
-      "--remote",
-      join(root, "remote.git"),
+      ...(withRemote ? ["--remote", join(root, "remote.git")] : []),
     ],
     { stdio: ["ignore", "pipe", "inherit"] },
   );
@@ -53,9 +68,33 @@ async function start(role, port) {
     if (r.status() >= 400) console.error(r.status(), r.url());
   });
   await page.goto("http://127.0.0.1:" + port);
+  await page.getByRole("heading", { name: "راهنمای ورود" }).waitFor();
+  await page.getByText(`کد ورود پورت ${port}`).waitFor();
+  assert.equal(
+    await page.evaluate(
+      () => getComputedStyle(document.documentElement).colorScheme,
+    ),
+    "dark",
+  );
+  assert.match(await page.title(), /^کولبر/);
+  await checkGuide(page);
   await page.fill("[name=token]", token);
   await page.click("form button");
+  await page.locator("select").waitFor();
+  assert.equal(
+    await page.locator("select").inputValue(),
+    withRemote ? "internal" : "laptop",
+  );
   await page.locator("select").selectOption(role);
+  await page.setViewportSize({ width: 360, height: 760 });
+  await page.evaluate(() => document.fonts.ready);
+  assert(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await checkGuide(page, "#" + role);
   await page.fill("[name=target]", "trunk");
   return page;
 }
@@ -79,16 +118,47 @@ async function send(p, path) {
 }
 try {
   fixture();
+  const unconfigured = await start("internal", 19770, false);
+  assert(
+    await unconfigured.getByRole("button", { name: "ثبت پروژه" }).isDisabled(),
+  );
+  await unconfigured
+    .getByText("ثبت پروژه غیرفعال است", { exact: false })
+    .waitFor();
+  await unconfigured.getByText(/در منوی شروع گزینهٔ ۲/).waitFor();
+  await unconfigured.locator("summary").click();
+  await unconfigured.getByText("sh start.sh --demo", { exact: true }).waitFor();
   const w = await start("internal", 19771);
   await w.click("form button");
-  await w.getByText("مشخصات اتصال").waitFor();
+  await w.getByRole("heading", { name: "مشخصات اتصال", exact: true }).waitFor();
   const ids = (await w.locator("code").allTextContents()).filter(
     (s) => s.length === 32,
   );
   const l = await start("laptop", 19772);
-  await l.fill("[name=project_id]", ids[0]);
-  await l.fill("[name=channel_id]", ids[1]);
+  await l.screenshot({ path: "docs/setup.png" });
+  const connection = await w
+    .locator("code")
+    .filter({ hasText: /^kolbar1:/ })
+    .innerText();
+  await l.fill("[name=target]", "");
+  await l.locator("[name=project_id]").evaluate((input, value) => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData("text/plain", value);
+    input.dispatchEvent(
+      new ClipboardEvent("paste", {
+        clipboardData,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+  }, connection);
+  await l.getByText("هر سه مقدار از کد اتصال خوانده شد.").waitFor();
+  assert.equal(await l.inputValue("[name=project_id]"), ids[0]);
+  assert.equal(await l.inputValue("[name=channel_id]"), ids[1]);
+  assert.equal(await l.inputValue("[name=target]"), "trunk");
   await l.click("form button");
+  await checkGuide(w, "#internal");
+  await checkGuide(l, "#laptop");
   await click(w, "پیش‌نمایش مبنا");
   await w.getByText("خروج تاریخچه").click();
   await send(l, await download(w, "base.devpack"));

@@ -80,7 +80,9 @@ def remote_head(app, branch):
 
 def publish(app, pid, token):
     r = review_record(app, pid)
-    branch = "refs/heads/review/db-" + pid
+    branch = "refs/heads/review/kolbar-" + pid
+    if r.get("branch") == "refs/heads/review/db-" + pid:
+        branch = r["branch"]
     need(
         token
         and token == r.get("approval")

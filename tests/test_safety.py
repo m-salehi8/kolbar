@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from backend.domain import LIMIT, Stop, decode, filename, inspect_bytes
 from backend.git import git, ref
-from backend.service import Bridge, locked
+from backend.service import Kolbar, locked
 from backend.transport import unpack
 from backend import checks
 from tests.test_core import Pair, edit
@@ -16,7 +16,7 @@ from tests.test_workflow import fixture
 
 def contender(home, results):
     try:
-        Bridge(home).call("status")
+        Kolbar(home).call("status")
     except Stop as e:
         results.put(e.code)
 
@@ -92,7 +92,7 @@ class Faults(Pair):
         edit(self.peer, "u1")
         self.push()
         one = self.export(self.w)
-        other = Bridge(self.root / "other")
+        other = Kolbar(self.root / "other")
         other.call("setup", role="laptop", target=self.target, **self.w.pair())
         self.receive(other, self.boot)
         self.ack(self.receive(self.l, one))
@@ -101,7 +101,7 @@ class Faults(Pair):
         two = self.export(self.w)
         with self.assertRaisesRegex(Stop, "OUT_OF_ORDER"):
             self.receive(other, two)
-        self.assertEqual(ref(other.repo, "refs/devbridge/upstream"), self.b)
+        self.assertEqual(ref(other.repo, "refs/kolbar/upstream"), self.b)
         self.ack(self.receive(self.l, two))
         # Rewrite only the disposable origin to model an upstream rollback.
         git(self.origin, "update-ref", self.target, self.b)

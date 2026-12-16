@@ -8,8 +8,15 @@ root = Path(__file__).resolve().parents[1]
 out = root / "release"
 out.mkdir(exist_ok=True)
 for platform in ("win_amd64", "manylinux"):
-    dest = out / ("DevBridge-" + platform + "-cp314.zip")
+    dest = out / ("kolbar-" + platform + "-cp314.zip")
     with zipfile.ZipFile(dest, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        assets = root / "frontend/dist/assets"
+        guide = (assets / "setup.html").read_text(encoding="utf-8")
+        css = (assets / "setup.css").read_text(encoding="utf-8")
+        archive.writestr(
+            "START-HERE.html",
+            guide.replace('<link rel="stylesheet" href="setup.css">', f"<style>{css}</style>"),
+        )
         for folder in [
             "backend",
             "contracts",

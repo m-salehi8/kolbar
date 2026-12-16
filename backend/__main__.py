@@ -1,6 +1,6 @@
 import argparse
 import json
-from .service import Bridge
+from .service import Kolbar
 from .domain import Stop
 
 parser = argparse.ArgumentParser()
@@ -11,7 +11,7 @@ args = parser.parse_args()
 try:
     print(
         json.dumps(
-            Bridge(args.home).call(args.action, **json.loads(args.params)),
+            Kolbar(args.home).call(args.action, **json.loads(args.params)),
             ensure_ascii=False,
             indent=2,
         )

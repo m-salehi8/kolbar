@@ -1,3 +1,5 @@
+import { Code, Diff, Brand, date, BaleNotice } from "./shared";
+import { Direct } from "./Direct";
 import { useState, useEffect, FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -8,7 +10,6 @@ import {
   Download,
   History,
   Laptop,
-  Copy,
   Check,
   Plus,
   FileBox,
@@ -19,6 +20,7 @@ import {
 } from "lucide-react";
 import "@fontsource-variable/vazirmatn";
 import "./style.css";
+import { GuideLink, SetupGuide } from "./SetupGuide";
 import { api, Data } from "./api";
 
 const labels: Record<string, string> = {
@@ -40,70 +42,6 @@ const labels: Record<string, string> = {
   AlreadyIncluded: "در مقصد موجود است",
   Stale: "نیازمند بازبینی",
 };
-const date = (at: string) =>
-  new Date(at).toLocaleString("fa-IR", {
-    dateStyle: "short",
-    timeStyle: "short",
-  });
-const brand = (
-  <div className="brand" dir="ltr">
-    <GitBranch size={42} />
-    <div>
-      DevBridge<small dir="rtl">انتقال آفلاین Git</small>
-    </div>
-  </div>
-);
-function Code({ value, short = false }: { value: string; short?: boolean }) {
-  const [done, set] = useState(false);
-  return value ? (
-    <span className="code" dir="ltr">
-      <code title={value}>{short ? value.slice(0, 10) : value}</code>
-      <button
-        aria-label="کپی"
-        className="ghost"
-        onClick={async () => {
-          await navigator.clipboard.writeText(value);
-          set(true);
-          setTimeout(() => set(false), 1500);
-        }}
-      >
-        {done ? <Check /> : <Copy />}
-      </button>
-    </span>
-  ) : (
-    <span>ثبت نشده</span>
-  );
-}
-function Diff({ data }: { data: Data }) {
-  return (
-    <>
-      {data.risks.length > 0 && (
-        <div className="warn">
-          نیازمند توجه <bdi>{data.risks.join(" · ")}</bdi>
-        </div>
-      )}
-      <pre>{data.files.join("  ") || "بدون تغییر"}</pre>
-      <pre className="patch">
-        {data.patch.split("\n").map((line: string, i: number) => (
-          <div
-            key={i}
-            className={
-              line.startsWith("+") ? "add" : line.startsWith("-") ? "del" : ""
-            }
-          >
-            {line || " "}
-          </div>
-        ))}
-      </pre>
-      {data.truncated && (
-        <p className="warn">
-          فقط قسمت اول اختلاف نمایش داده شده است. پیش از تأیید کل تغییرات را در
-          Git بررسی کنید.
-        </p>
-      )}
-    </>
-  );
-}
 function Graph() {
   return (
     <svg
@@ -219,7 +157,7 @@ function Review({ r, run }: { r: Data; run: Run }) {
       ))}
       {r.reason && <p className="warn">{r.reason}</p>}
       <p>
-        شاخهٔ پیشنهادی <Code value={"review/db-" + pid} />
+        شاخهٔ پیشنهادی <Code value={r.branch?.slice(11) ?? "review/kolbar-" + pid} />
       </p>
       {["Previewed", "Failed"].includes(r.state) && (
         <button onClick={() => run("check", { pid, tree: r.M, trusted: true })}>
@@ -282,12 +220,14 @@ function App() {
     [v, show] = useState<Data>({}),
     [file, upload] = useState<File>(),
     [role, choose] = useState("laptop"),
+    [pasted, setPasted] = useState(false),
     [mode, select] = useState("receive");
   const refresh = async () => state(await api("status"));
   useEffect(() => {
     api("session")
       .then(async (a) => {
         if (a.ready) await refresh();
+        choose(a.remote ? "internal" : "laptop");
         auth(a);
       })
       .catch((e) => alert(e.message));
@@ -379,73 +319,146 @@ function App() {
       {busy && <div role="status">در حال بررسی…</div>}
     </>
   );
+  if (s.source) return <Direct initial={s} />;
   if (!s.role)
     return (
       <main className="entry">
-        <section>
-          {brand}
-          {notice}
-          {session.ready === false && (
-            <form onSubmit={submit("login")}>
-              <h1>ورود به فضای محلی</h1>
-              <p>کد یک‌بارمصرف را از پنجرهٔ راه‌انداز بردارید.</p>
-              <label>
-                کد ورود
-                <input
-                  name="token"
-                  required
-                  autoFocus
-                  autoComplete="off"
-                  type="password"
-                />
-              </label>
-              <button disabled={busy}>
-                <LockKeyhole />
-                ورود
-              </button>
-            </form>
-          )}
-          {session.ready && (
-            <form onSubmit={submit("setup")}>
-              <h1>راه‌اندازی پروژه</h1>
-              <label>
-                نقش این نصب
-                <select value={role} onChange={(e) => choose(e.target.value)}>
-                  <option value="laptop">توسعه روی لپ‌تاپ</option>
-                  <option value="internal">بازبینی داخلی</option>
-                </select>
-              </label>
-              <label>
-                نام شاخهٔ مقصد
-                <input required name="target" placeholder="trunk" />
-              </label>
-              {role === "laptop" ? (
-                <>
-                  <p>شناسه‌ها را از صفحهٔ نمای کلی نصب داخلی بگیرید.</p>
-                  <label>
-                    شناسهٔ پروژه
-                    <input required pattern="[a-f0-9]{32}" name="project_id" />
-                  </label>
-                  <label>
-                    شناسهٔ کانال
-                    <input required pattern="[a-f0-9]{32}" name="channel_id" />
-                  </label>
-                </>
-              ) : (
-                !session.remote && (
-                  <p className="warn">
-                    مسیر مخزن آزمایشی را با گزینهٔ <bdi>--remote</bdi> در
-                    راه‌انداز ثبت کنید.
+        <section className="welcome">
+          <div>
+            <Brand role={session.ready ? role : session.role} />
+            {notice}
+            {session.ready === false && (
+              <form onSubmit={submit("login")}>
+                <h1>ورود به فضای محلی</h1>
+                <p>کد یک‌بارمصرف راه‌انداز تا ۳ دقیقه اعتبار دارد.</p>
+                <label>
+                  کد ورود پورت <bdi>{window.location.port}</bdi>
+                  <input
+                    name="token"
+                    placeholder="One-time code"
+                    required
+                    autoFocus
+                    autoComplete="off"
+                    type="password"
+                  />
+                </label>
+                <button disabled={busy}>
+                  <LockKeyhole />
+                  ورود
+                </button>
+              </form>
+            )}
+            {session.ready && (
+              <form onSubmit={submit("setup")} onInput={() => setPasted(false)}>
+                <h1>راه‌اندازی پروژه</h1>
+                <label>
+                  نقش این نصب
+                  <select
+                    value={role}
+                    onChange={(e) => {
+                      choose(e.target.value);
+                      alert("");
+                      setPasted(false);
+                    }}
+                  >
+                    <option value="laptop">توسعه روی لپ‌تاپ · Publisher</option>
+                    <option value="internal">بازبینی داخلی · Receiver</option>
+                  </select>
+                </label>
+                {role === "laptop" ? (
+                  <>
+                    <p className="hint">
+                      کد اتصال را در کادر اول بچسبانید یا مقادیر را دستی وارد
+                      کنید.
+                    </p>
+                    <label>
+                      شناسهٔ پروژه
+                      <input
+                        required
+                        pattern="[a-f0-9]{32}"
+                        name="project_id"
+                        placeholder="kolbar1:…"
+                        onPaste={(event) => {
+                          const text = event.clipboardData
+                            .getData("text")
+                            .trim();
+                          if (!/^(?:kolbar1|DB1):/.test(text)) return;
+                          event.preventDefault();
+                          const match =
+                            /^(?:kolbar1|DB1):([a-f0-9]{32}):([a-f0-9]{32}):([^:\s]+)$/.exec(
+                              text,
+                            );
+                          if (!match || match[1] === match[2]) {
+                            alert(
+                              "کد اتصال معتبر نیست. آن را دوباره کپی کنید.",
+                            );
+                            return;
+                          }
+                          const fields = event.currentTarget.form!.elements;
+                          for (const [i, key] of [
+                            "project_id",
+                            "channel_id",
+                            "target",
+                          ].entries()) {
+                            (fields.namedItem(key) as HTMLInputElement).value =
+                              match[i + 1];
+                          }
+                          setPasted(true);
+                          alert("");
+                        }}
+                      />
+                    </label>
+                    <label>
+                      شناسهٔ کانال
+                      <input
+                        required
+                        pattern="[a-f0-9]{32}"
+                        name="channel_id"
+                      />
+                    </label>
+                  </>
+                ) : (
+                  <p className="hint">
+                    فقط نام شاخه را وارد کنید، مثلاً <code>main</code>
                   </p>
-                )
-              )}
-              <button
-                disabled={busy || (role === "internal" && !session.remote)}
-              >
-                ثبت پروژه <ArrowLeft />
-              </button>
-            </form>
-          )}
+                )}
+                <label>
+                  نام شاخهٔ مقصد
+                  <input required name="target" placeholder="main" />
+                </label>
+                {pasted && role === "laptop" && (
+                  <div role="status" className="hint">
+                    <Check /> هر سه مقدار از کد اتصال خوانده شد.
+                  </div>
+                )}
+                {role === "internal" && !session.remote && (
+                  <div className="warn">
+                    <p>ثبت پروژه غیرفعال است چون مخزنی انتخاب نشده است.</p>
+                    <p>
+                      راه‌انداز را با <kbd>Ctrl+C</kbd> ببندید و دوباره اجرا
+                      کنید. در منوی شروع گزینهٔ ۲ را بزنید و مسیر کامل مخزن{" "}
+                      <bdi>bare</bdi> یا نشانی مجاز <bdi>HTTPS</bdi> را وارد
+                      کنید.
+                    </p>
+                  </div>
+                )}
+                <button
+                  disabled={busy || (role === "internal" && !session.remote)}
+                >
+                  ثبت پروژه <ArrowLeft />
+                </button>
+              </form>
+            )}
+          </div>
+          <SetupGuide
+            mode={
+              !session.ready
+                ? "login"
+                : role === "internal"
+                  ? "internal"
+                  : "laptop"
+            }
+          />
         </section>
       </main>
     );
@@ -515,7 +528,7 @@ function App() {
   return (
     <div className="shell">
       <aside>
-        {brand}
+        <Brand role={s.role} />
         <nav>
           {pages.map((p, i) => {
             const Icon = icons[i];
@@ -531,6 +544,7 @@ function App() {
               </button>
             );
           })}
+          <GuideLink mode={laptop ? "laptop" : "internal"} />
         </nav>
         <footer>
           <Laptop />
@@ -607,6 +621,15 @@ function App() {
               <Graph />
             </div>
           )}
+          {page === 0 && !base && (
+            <p className="first-transfer">
+              {laptop
+                ? "در «ورود مبنا» فایل devpack نصب داخلی را انتخاب کنید. اثر انگشت را از مسیری مستقل بگیرید و وارد کنید. سپس رسید را به نصب داخلی برگردانید."
+                : s.pending
+                  ? "بسته را به لپ‌تاپ منتقل کنید و اثر انگشت را جداگانه بفرستید. بعد از ورود بسته در لپ‌تاپ، رسید و اثر انگشت مستقل آن را در «ورود رسید» وارد کنید."
+                  : "برای اتصال لپ‌تاپ، کد اتصال را از بخش «مشخصات اتصال» پایین صفحه کپی کنید. سپس پیش‌نمایش مبنا را باز کنید و پیش از ساخت بسته، تاریخچه و مجوز خروج را بررسی کنید."}
+            </p>
+          )}
           {packages
             .filter((p) => p.state === "Prepared")
             .map((p) => (
@@ -620,6 +643,7 @@ function App() {
           {v.record && (
             <section>
               <h2>مشخصات انتقال</h2>
+              <BaleNotice result={v.record.bale_result} />
               <Code value={v.record.file || v.record.m.package_id} />
               <p>اثر انگشت فایل برای تطبیق مستقل</p>
               <Code
@@ -644,9 +668,11 @@ function App() {
                 بسته شامل تاریخچهٔ بازه و فایل‌های حذف‌شده است. مجوز خروج همهٔ
                 محتوا را بررسی کنید.
               </p>
+              <BaleNotice chat={v.bale_chat} />
               <button
                 onClick={() =>
                   run("export", {
+                    bale_chat: v.bale_chat,
                     token: v.token,
                     task_id: v.task_id,
                     approved: true,
@@ -662,6 +688,14 @@ function App() {
               {table(packages.slice(0, 8))}
               <section>
                 <h2>مشخصات اتصال</h2>
+                {!laptop && (
+                  <div>
+                    کد اتصال لپ‌تاپ{" "}
+                    <Code
+                      value={`kolbar1:${s.project_id}:${s.channel_id}:${s.target.slice(11)}`}
+                    />
+                  </div>
+                )}
                 {[
                   ["شناسهٔ پروژه", s.project_id],
                   ["شناسهٔ کانال", s.channel_id],

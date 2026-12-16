@@ -11,10 +11,13 @@ root = Path(__file__).resolve().parent
 if sys.version_info[:2] != (3, 14) or not shutil.which("git"):
     raise SystemExit("Requires CPython 3.14 x64 and Git with merge-tree --write-tree")
 target = root / ".venv"
-if target.exists():
+marker = target / ".installing"
+if target.exists() and not marker.is_file():
     raise SystemExit(
         "Use a new extraction directory or launch the existing installation."
     )
+target.mkdir(exist_ok=True)
+marker.touch()
 venv.create(target, with_pip=True)
 python = target / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
 subprocess.run(
@@ -43,3 +46,4 @@ subprocess.run(
     cwd=root,
     check=True,
 )
+marker.unlink()
